@@ -100,10 +100,10 @@ footer i:hover{color:var(--secondary);transform:translateY(-4px)}
 
   <div class="filters">
     <button class="active" onclick="setFilter(this,'all')">Tous</button>
-    <button onclick="setFilter(this,'salon')">Légumes</button>
-    <button onclick="setFilter(this,'chambre')">Fruits</button>
-    <button onclick="setFilter(this,'bureau')">Épices</button>
-    <button onclick="setFilter(this,'deco')">Produits frais</button>
+    <button onclick="setFilter(this,'Légumes')">Légumes</button>
+    <button onclick="setFilter(this,'Fruits')">Fruits</button>
+    <button onclick="setFilter(this,'Épices')">Épices</button>
+    <button onclick="setFilter(this,'Produits frais')">Produits frais</button>
   </div>
 
   <div class="search-bar">
@@ -266,9 +266,13 @@ style="position:fixed;bottom:25px;right:25px;background:#25d366;color:white;widt
 </footer>
 
 <script>
-let cart = [];
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
 let currentProduct = null;
 let quantity = 1;
+
+window.onload = () => {
+  updateCart();
+};
 
 function setFilter(btn, category) {
   document.querySelectorAll('.filters button').forEach(button => button.classList.remove('active'));
@@ -329,9 +333,10 @@ function confirmOrder(){
   }
 
   updateCart();
-  closeModal();
-}
+closeModal();
 
+showSuccessMessage();
+}
 function updateCart() {
   const cartItems = document.getElementById('cart-items');
   const cartCount = document.getElementById('cart-count');
@@ -341,8 +346,12 @@ function updateCart() {
   cartCount.innerText = cart.length;
 
   if (cart.length === 0) {
-    cartItems.innerHTML = '<p>Votre panier est vide.</p>';
+    cartItems.innerHTML = `
+      <p>Votre panier est vide.</p>
+    `;
+    
     totalElement.innerText = 'Total : 0 FCFA';
+    whatsappButton.href = "#";
     return;
   }
 
@@ -351,45 +360,116 @@ function updateCart() {
   let message = 'Bonjour, je souhaite commander :%0A%0A';
 
   cart.forEach((item, index) => {
+
+    const numericPrice =
+      parseInt(item.priceText.replace(/[^0-9]/g,'')) || 0;
+
+    total += numericPrice;
+
     html += `
-      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #ddd">
-        <span>${item.name}</span>
-        <strong>${item.priceText}</strong>
+      <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        padding:14px 0;
+        border-bottom:1px solid #ddd;
+        gap:15px;
+      ">
+
+        <div>
+          <strong>${item.name}</strong><br>
+          <span>${item.priceText}</span>
+        </div>
+
+        <button
+          onclick="removeItem(${index})"
+          style="
+            background:#ff4d4d;
+            color:white;
+            border:none;
+            padding:10px 15px;
+            border-radius:12px;
+            cursor:pointer;
+          ">
+          <i class="fas fa-trash"></i>
+        </button>
+
       </div>
     `;
-
-    const numericPrice = parseInt(item.priceText.replace(/[^0-9]/g,'')) || 0;
-    total += numericPrice;
 
     message += `${index + 1}. ${item.name} - ${item.priceText}%0A`;
   });
 
+  html += `
+    <button
+      onclick="clearCart()"
+      style="
+        margin-top:20px;
+        width:100%;
+        background:#111;
+        color:white;
+        border:none;
+        padding:15px;
+        border-radius:15px;
+        cursor:pointer;
+        font-weight:600;
+      ">
+      🗑️ Annuler toute la commande
+    </button>
+  `;
+
   cartItems.innerHTML = html;
-  totalElement.innerText = 'Total : ' + total.toLocaleString() + ' FCFA';
+
+  totalElement.innerText =
+    'Total : ' + total.toLocaleString() + ' FCFA';
 
   message += `%0ATotal : ${total.toLocaleString()} FCFA`;
 
-  whatsappButton.href = `https://wa.me/221770000000?text=${message}`;
+  whatsappButton.href =
+    `https://wa.me/221770000000?text=${message}`;
+
+    localStorage.setItem("cart", JSON.stringify(cart));
+}
+function removeItem(index){
+  cart.splice(index, 1);
+  updateCart();
+}
+
+function clearCart(){
+  cart = [];
+  updateCart();
+}
+function showSuccessMessage(){
+
+const message = document.createElement('div');
+
+message.innerHTML = `
+  <i class="fas fa-check-circle"></i>
+  Commande ajoutée avec succès !
+`;
+
+message.style.position = 'fixed';
+message.style.top = '30px';
+message.style.right = '30px';
+message.style.background = '#25d366';
+message.style.color = 'white';
+message.style.padding = '18px 28px';
+message.style.borderRadius = '18px';
+message.style.fontWeight = '600';
+message.style.boxShadow = '0 15px 40px rgba(0,0,0,.2)';
+message.style.zIndex = '999999';
+message.style.display = 'flex';
+message.style.alignItems = 'center';
+message.style.gap = '12px';
+message.style.animation = 'heroFade .4s ease';
+
+document.body.appendChild(message);
+
+setTimeout(() => {
+  message.remove();
+}, 3000);
 }
 </script>
-<script>
-  function setFilter(btn, category) {
-    document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
 
-    document.querySelectorAll('.product').forEach(p=>{
-      const cats = p.dataset.category.split(' ');
-      p.classList.toggle('hide', !(category==='all' || cats.includes(category)));
-    });
-  }
-
-  function searchProducts(){
-    const value = document.getElementById('search').value.toLowerCase();
-    document.querySelectorAll('.product').forEach(p=>{
-      const text = p.innerText.toLowerCase();
-      p.classList.toggle('hide', !text.includes(value));
-    });
-  }
-</script>
 </body>
 </html>
